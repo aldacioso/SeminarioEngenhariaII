@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refatoração &amp; Clean Code · Engenharia de Software II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+h1, h2, h3 { font-size: inherit; font-weight: inherit; }
+ol, ul { list-style: none; }
+small { font-size: 80%; }
+button { font: inherit; color: inherit; background: transparent; border-radius: 0; }
+pre, code { font-family: 'DM Mono', ui-monospace, monospace; }
+code { font: inherit; }
+svg { display: block; }
+
+:root {
+  --ink: #17211c;
+  --paper: #f3f1e8;
+  --muted: #6e756f;
+  --line: rgba(23, 33, 28, .16);
+  --lime: #c8f04c;
+  --green: #174f3c;
+  --red: #c74736;
+  font-family: 'Manrope', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body { min-width: 320px; min-height: 100vh; }
+
+/* ---------- Estrutura ---------- */
+.deck {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  transition: background .35s ease, color .35s ease;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: .04;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+}
+
+.tone-dark { background: #12291f; color: #f4f1e7; }
+.tone-accent { background: var(--lime); }
+.deck-header, .deck-footer {
+  position: absolute;
+  z-index: 10;
+  left: 4.5vw;
+  right: 4.5vw;
+  display: flex;
+  align-items: center;
+}
+.deck-header { top: 3.7vh; height: 44px; }
+.deck-footer { bottom: 3.5vh; gap: 8px; }
+
+.brand {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.brand-box {
+  width: 38px;
+  height: 38px;
+  border: 1px solid currentColor;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.section-name {
+  margin: auto;
+  font: 500 11px 'DM Mono', monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  opacity: .55;
+}
+.slide-count { font: 500 12px 'DM Mono', monospace; display: flex; align-items: center; gap: 8px; }
+.slide-count i { width: 22px; height: 1px; background: currentColor; opacity: .4; }
+
+.slide {
+  position: absolute;
+  inset: 10.5vh 5.5vw 9.5vh;
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(280px, .78fr) minmax(500px, 1.32fr);
+  gap: clamp(28px, 4vw, 70px);
+  animation: slide-in .42s cubic-bezier(.2,.75,.2,1) both;
+}
+@keyframes slide-in { from { opacity: 0; transform: translateY(13px); } }
+.slide-copy { max-width: 580px; align-self: center; }
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 22px;
+  font: 500 13px 'DM Mono', monospace;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.eyebrow span { width: 28px; height: 3px; background: var(--lime); flex: none; }
+.tone-dark .eyebrow { color: var(--lime); }
+.tone-accent .eyebrow { color: var(--ink); }
+.tone-accent .eyebrow span { background: var(--ink); }
+h1 {
+  font-size: clamp(48px, 5.25vw, 84px);
+  line-height: .98;
+  letter-spacing: -.055em;
+  font-weight: 700;
+  white-space: pre-line;
+}
+.subtitle {
+  margin: 24px 0 0;
+  max-width: 600px;
+  color: var(--muted);
+  font-size: clamp(18px, 1.45vw, 23px);
+  line-height: 1.55;
+}
+.tone-dark .subtitle { color: rgba(244,241,231,.65); }
+.slide-content { min-width: 0; align-self: center; }
+
+/* ---------- Componentes ---------- */
+.hero-mark { position: relative; height: 52vh; border: 1px solid rgba(244,241,231,.22); display: grid; place-items: center; }
+.hero-mark:before, .hero-mark:after { content: ''; position: absolute; background: rgba(244,241,231,.18); }
+.hero-mark:before { width: 1px; height: 118%; }
+.hero-mark:after { height: 1px; width: 118%; }
+.hero-mark span { font: 500 clamp(80px, 13vw, 210px) 'DM Mono', ui-monospace, monospace; color: var(--lime); letter-spacing: -.1em; z-index: 1; }
+.hero-mark i { position: absolute; width: 22%; aspect-ratio: 1; border: 2px solid var(--lime); border-radius: 50%; }
+
+.two-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-cards article { min-height: 320px; padding: 30px; border: 1px solid var(--line); display: flex; flex-direction: column; }
+.two-cards article:first-child { background: var(--green); color: white; }
+.two-cards article:last-child { background: var(--lime); }
+.card-index { font: 500 13px 'DM Mono', ui-monospace, monospace; opacity: .65; }
+.two-cards h3, .three-columns h3, .techniques h3 { font-size: 29px; letter-spacing: -.035em; margin: auto 0 14px; }
+.two-cards p { font-size: 20px; line-height: 1.4; margin: 0 0 15px; }
+.two-cards small { font-size: 16px; line-height: 1.5; opacity: .7; }
+
+.stat-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 42px; }
+.big-stat { border-right: 1px solid var(--line); padding-right: 42px; display: flex; flex-direction: column; justify-content: center; }
+.big-stat strong { font-size: clamp(80px, 10vw, 150px); letter-spacing: -.08em; line-height: .9; color: var(--green); }
+.big-stat span { margin-top: 20px; max-width: 260px; font-size: 18px; line-height: 1.4; }
+.feature-list li { padding: 20px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.feature-list b { font-size: 20px; }.feature-list span { color: var(--muted); font-size: 17px; }
+
+.tone-accent .slide { grid-template-columns: 1.5fr .5fr; }
+.tone-accent h1 { font-size: clamp(48px, 7vw, 110px); max-width: 1050px; }
+.quote-note { border-left: 1px solid var(--ink); padding-left: 26px; margin-left: auto; max-width: 280px; }
+.quote-note i { display: block; width: 32px; height: 32px; background: var(--ink); border-radius: 50%; margin-bottom: 50px; }
+.quote-note p { font-size: 19px; line-height: 1.55; }
+
+.table { border-top: 2px solid var(--ink); }
+.table-row { display: grid; grid-template-columns: .8fr 1.2fr; border-bottom: 1px solid var(--line); }
+.table-row > div { padding: 18px 14px; font-size: 17px; line-height: 1.35; }
+.table-row > div:first-child { font-family: 'DM Mono', ui-monospace, monospace; }
+.table-head { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.table-head > div { font: 500 12px 'DM Mono', ui-monospace, monospace !important; }
+
+.rule-list { display: grid; grid-template-columns: 1fr 1fr; }
+.rule-list li { min-height: 126px; padding: 22px; border: 1px solid var(--line); margin: -1px 0 0 -1px; display: flex; gap: 18px; }
+.rule-list li > span, .three-columns article > span, .techniques article > span { color: var(--green); font: 500 13px 'DM Mono', ui-monospace, monospace; }
+.rule-list b { display: block; font-size: 19px; margin-bottom: 8px; }
+.rule-list small { color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+.single-example { width: 100%; max-width: 820px; }
+.single-example .code-wrap { min-height: 260px; }
+.status { display: inline-block; margin-bottom: 9px; font: 600 13px 'DM Mono', ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
+.status.bad { color: var(--red); }.status.good { color: var(--green); }
+.code-wrap { background: #14231c; color: #e9eee8; overflow: hidden; min-height: 150px; }
+.code-label { padding: 10px 15px; background: rgba(255,255,255,.06); color: #b8c3bc; font: 500 12px 'DM Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; }
+pre { padding: 18px; overflow: auto; font: 400 clamp(12px, 1vw, 16px)/1.5 'DM Mono', monospace; tab-size: 2; }
+
+.dry-demo { display: grid; grid-template-columns: 1.2fr auto .8fr; gap: 20px; align-items: center; }
+.dry-demo .code-wrap { min-height: 120px; }
+.flow-arrow { font: 300 32px 'DM Mono', ui-monospace, monospace; }
+.comment-demo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.comment-demo p { grid-column: 1/-1; margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 17px; color: var(--muted); }
+.comment-demo .code-wrap { min-height: 130px; }
+
+.table-row:has(> div:nth-child(3)) { grid-template-columns: .75fr 1.3fr .8fr; }
+.cycle { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 13px; }
+.cycle > div { min-height: 205px; border: 1px solid var(--line); padding: 23px; display: flex; flex-direction: column; }
+.cycle > div > span { width: 30px; height: 30px; display: grid; place-items: center; background: var(--lime); border-radius: 50%; font: 500 10px 'DM Mono', ui-monospace, monospace; }
+.cycle b { margin-top: auto; font-size: 18px; }.cycle small { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.cycle > i { font-style: normal; opacity: .4; }
+
+.three-columns, .techniques { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.three-columns article, .techniques article { min-height: 270px; border: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column; }
+.three-columns h3, .techniques h3 { margin-top: auto; }
+.three-columns p, .techniques p { color: var(--muted); font-size: 16px; line-height: 1.5; }
+.techniques article:nth-child(2) { background: var(--green); color: white; }
+.techniques article:nth-child(2) p, .techniques article:nth-child(2) span { color: rgba(255,255,255,.65); }
+.techniques em { font: 400 13px 'DM Mono', ui-monospace, monospace; color: var(--muted); }
+
+.timeline { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--ink); padding-top: 28px; }
+.timeline > div { position: relative; min-height: 165px; border-right: 1px solid var(--line); padding: 0 14px; display: flex; flex-direction: column; }
+.timeline > div:before { content: ''; width: 9px; height: 9px; background: var(--lime); border: 2px solid var(--ink); border-radius: 50%; position: absolute; top: -33px; left: 10px; box-sizing: content-box; }
+.timeline span { font: 500 12px 'DM Mono', ui-monospace, monospace; color: var(--green); }
+.timeline b { font-size: 17px; margin-top: auto; }.timeline small { color: var(--muted); margin-top: 7px; line-height: 1.4; font-size: 13px; }
+.timeline p { grid-column: 1/-1; font-size: 16px; color: var(--muted); margin: 20px 0 0; }
+
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.result-grid div { min-height: 150px; border: 1px solid var(--line); margin: -1px 0 0 -1px; padding: 24px; display: flex; flex-direction: column; justify-content: center; }
+.result-grid strong { font-size: clamp(30px, 3.6vw, 55px); letter-spacing: -.06em; color: var(--green); }
+.result-grid strong i { font-style: normal; font-weight: 400; opacity: .35; }
+.result-grid span { margin-top: 10px; color: var(--muted); font-size: 16px; }
+
+.takeaways { border-top: 2px solid var(--ink); }
+.takeaways li { display: grid; grid-template-columns: 48px 1fr; align-items: center; border-bottom: 1px solid var(--line); padding: 15px 0; }
+.takeaways span { font: 500 13px 'DM Mono', ui-monospace, monospace; color: var(--green); }
+.takeaways p { font-size: 19px; line-height: 1.4; }
+
+.end-mark { display: flex; align-items: center; gap: 20px; color: rgba(244,241,231,.72); font: 500 13px 'DM Mono', ui-monospace, monospace; text-transform: uppercase; letter-spacing: .1em; }
+.end-mark i { width: 110px; height: 1px; background: var(--lime); }
+
+.progress { height: 2px; background: var(--line); flex: 1; margin-right: 12px; }
+.progress span { display: block; height: 100%; background: var(--lime); transition: width .35s ease; }
+.tone-accent .progress span { background: var(--ink); }
+.deck-footer button { width: 36px; height: 36px; border: 1px solid currentColor; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.deck-footer button:disabled { opacity: .22; cursor: default; }
+.deck-footer svg { width: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 900px) {
+  .section-name { display: none; }
+  .slide { inset: 12vh 5vw 11vh; grid-template-columns: 1fr; gap: 24px; overflow-y: auto; align-content: start; padding-top: 3vh; }
+  .slide-copy { max-width: none; }
+  h1 { font-size: clamp(36px, 8vw, 60px); }
+  .subtitle { margin-top: 14px; }
+  .hero-mark { height: 30vh; }
+  .tone-accent .slide { grid-template-columns: 1fr; }
+  .tone-accent h1 { font-size: clamp(44px, 10vw, 72px); }
+  .quote-note { margin: 0; max-width: 600px; }.quote-note i { display: none; }
+  .three-columns article, .techniques article { min-height: 200px; }
+}
+
+@media (max-width: 600px) {
+  .deck-header { left: 5vw; right: 5vw; top: 2vh; }
+  .deck-footer { left: 5vw; right: 5vw; bottom: 2vh; }
+  .brand > span:last-child { display: none; }
+  .slide { inset: 9vh 5vw 9vh; }
+  .eyebrow { margin-bottom: 14px; }
+  .two-cards, .stat-grid, .comment-demo, .result-grid { grid-template-columns: 1fr; }
+  .two-cards article { min-height: 220px; }
+  .big-stat { border: 0; padding: 0; }.big-stat strong { font-size: 72px; }
+  .rule-list, .three-columns, .techniques { grid-template-columns: 1fr; }
+  .dry-demo { grid-template-columns: 1fr; }.flow-arrow { transform: rotate(90deg); text-align: center; }
+  .cycle { grid-template-columns: 1fr; }.cycle > i { transform: rotate(90deg); text-align: center; }
+  .cycle > div { min-height: 135px; }
+  .timeline { grid-template-columns: 1fr; border-top: 0; border-left: 1px solid var(--ink); padding: 0 0 0 18px; }
+  .timeline > div { min-height: 100px; border: 0; border-bottom: 1px solid var(--line); padding: 12px; }
+  .timeline > div:before { top: 18px; left: -23px; }
+  .timeline p { grid-column: 1; }
+  .table-row > div { font-size: 10px; padding: 12px 7px; }
+  pre { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* Escala de projeção: prioriza leitura a distância em telas 16:9. */
+@media (min-width: 901px) {
+  .deck-header { top: 2.8vh; }
+  .deck-footer { bottom: 2.7vh; }
+  .brand { font-size: 16px; }
+  .brand-box { width: 42px; height: 42px; font-size: 15px; }
+  .section-name, .slide-count { font-size: 16px; }
+
+  .slide {
+    inset: 10.5vh 4.5vw 9vh;
+    grid-template-columns: minmax(300px, .68fr) minmax(550px, 1.32fr);
+    gap: clamp(30px, 4vw, 64px);
+  }
+  .eyebrow { font-size: 18px; margin-bottom: 18px; }
+  h1 { font-size: clamp(54px, 5vw, 82px); }
+  .subtitle {
+    font-size: clamp(22px, 1.7vw, 28px);
+    line-height: 1.42;
+    margin-top: 20px;
+  }
+
+  .two-cards { gap: 22px; }
+  .two-cards article { padding: 32px; }
+  .card-index { font-size: 18px; }
+  .two-cards h3, .three-columns h3, .techniques h3 { font-size: 32px; }
+  .two-cards p { font-size: 25px; }
+  .two-cards small { font-size: 20px; line-height: 1.4; }
+
+  .big-stat span { font-size: 23px; max-width: 290px; }
+  .feature-list b { font-size: 24px; }
+  .feature-list span { font-size: 21px; }
+  .feature-list li { padding: 18px 0; }
+  .quote-note { max-width: 340px; }
+  .quote-note p { font-size: 24px; line-height: 1.45; }
+
+  .table-row > div { padding: 17px 14px; font-size: 22px; }
+  .table-head > div { font-size: 18px !important; }
+
+  .rule-list li { min-height: 145px; padding: 24px; }
+  .rule-list li > span,
+  .three-columns article > span,
+  .techniques article > span { font-size: 18px; }
+  .rule-list b { font-size: 23px; }
+  .rule-list small { font-size: 19px; }
+
+  .status { font-size: 18px; margin-bottom: 12px; }
+  .single-example { max-width: none; }
+  .single-example .code-wrap { min-height: 280px; }
+  .code-label { font-size: 18px; padding: 11px 18px; }
+  pre {
+    padding: 22px;
+    font-size: clamp(19px, 1.35vw, 22px);
+    line-height: 1.48;
+  }
+
+  .dry-demo { grid-template-columns: 1.35fr auto .65fr; }
+  .dry-demo .code-wrap { min-height: 150px; }
+  .flow-arrow { font-size: 42px; }
+  .comment-demo p { font-size: 21px; }
+  .comment-demo .code-wrap { min-height: 170px; }
+
+  .cycle { gap: 16px; }
+  .cycle > div { min-height: 235px; padding: 25px; }
+  .cycle > div > span { width: 38px; height: 38px; font-size: 14px; }
+  .cycle b { font-size: 23px; }
+  .cycle small { font-size: 18px; }
+
+  .three-columns article, .techniques article { min-height: 310px; padding: 25px; }
+  .three-columns p, .techniques p { font-size: 20px; line-height: 1.45; }
+  .techniques em { font-size: 18px; }
+
+  .timeline > div { min-height: 190px; padding: 0 16px; }
+  .timeline span { font-size: 18px; }
+  .timeline b { font-size: 21px; }
+  .timeline small { font-size: 17px; }
+  .timeline p { font-size: 20px; }
+
+  .result-grid div { min-height: 180px; }
+  .result-grid strong { font-size: clamp(44px, 3.8vw, 62px); }
+  .result-grid span { font-size: 21px; }
+
+  .takeaways li { grid-template-columns: 62px 1fr; padding: 18px 0; }
+  .takeaways span { font-size: 18px; }
+  .takeaways p { font-size: 24px; }
+  .end-mark { font-size: 17px; }
+}
+</style>
+</head>
+<body>
+
+<main class="deck tone-light" id="deck">
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="deck-header">
+    <button class="brand" id="btn-inicio" aria-label="Ir para o primeiro slide">
+      <span class="brand-box">ES</span>
+      <span>Refatoração<br>&amp; Clean Code</span>
+    </button>
+    <span class="section-name" id="secao"></span>
+    <span class="slide-count"><span id="contador-atual">01</span> <i></i> <span id="contador-total"></span></span>
+  </header>
+
+  <section class="slide" id="palco"></section>
+
+  <footer class="deck-footer">
+    <div class="progress"><span id="progresso"></span></div>
+    <button id="btn-anterior" aria-label="Slide anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+    </button>
+    <button id="btn-proximo" aria-label="Próximo slide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+    </button>
+  </footer>
+</main>
+
+<script>
+/* =========================================================
+   Apresentação: Refatoração & Clean Code
+   Engenharia de Software II · Tema 3
+   Navegação: setas, Espaço, PageUp/PageDown, Home, End,
+   F (tela cheia), toque (deslizar) e botões do rodapé.
+   ========================================================= */
+
+function esc(texto)
+{
+  return texto
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/* ---------- Componentes ---------- */
+
+function codigo(texto, rotulo)
+{
+  var html = '<div class="code-wrap">';
+
+  if (rotulo)
+  {
+    html += '<div class="code-label">' + esc(rotulo) + '</div>';
+  }
+
+  html += '<pre><code>' + esc(texto) + '</code></pre></div>';
+  return html;
+}
+
+function exemplo(tipo, texto)
+{
+  var rotulo = "✓ Depois: uma tarefa por função";
+
+  if (tipo === "bad")
+  {
+    rotulo = "✕ Antes: difícil de entender";
+  }
+
+  return '<div class="single-example"><span class="status ' + tipo + '">' + rotulo + '</span>' + codigo(texto) + '</div>';
+}
+
+function tabela(linhas)
+{
+  var html = '<div class="table">';
+
+  for (var i = 0; i < linhas.length; i++)
+  {
+    var classe = "table-row";
+
+    if (i === 0)
+    {
+      classe += " table-head";
+    }
+
+    html += '<div class="' + classe + '">';
+
+    for (var j = 0; j < linhas[i].length; j++)
+    {
+      html += '<div>' + esc(linhas[i][j]) + '</div>';
+    }
+
+    html += '</div>';
+  }
+
+  return html + '</div>';
+}
+
+/* ---------- Slides ---------- */
+
+var slides = [
+  {
+    eyebrow: "Engenharia de Software II · Tema 3",
+    titulo: "Refatoração &\nClean Code",
+    subtitulo: "Como deixar o código fácil de ler e de mudar, sem quebrar o que já funciona.",
+    tom: "dark",
+    conteudo: '<div class="hero-mark" aria-hidden="true"><span>01</span><i></i></div>'
+  },
+  {
+    eyebrow: "Começando pelo essencial",
+    titulo: "Duas ideias,\nem palavras simples",
+    conteudo:
+      '<div class="two-cards">' +
+        '<article><span class="card-index">01</span><h3>Código limpo</h3>' +
+          '<p>Código que outra pessoa consegue ler e mudar sem sofrer.</p>' +
+          '<small>Como um texto bem escrito: dá para entender na primeira leitura.</small></article>' +
+        '<article><span class="card-index">02</span><h3>Refatorar</h3>' +
+          '<p>Reorganizar o código por dentro, sem mudar o que o programa faz.</p>' +
+          '<small>Como arrumar um armário: as roupas são as mesmas, mas agora você acha tudo.</small></article>' +
+      '</div>'
+  },
+  {
+    eyebrow: "O custo da confusão",
+    titulo: "Por que isso importa",
+    conteudo:
+      '<div class="stat-grid">' +
+        '<div class="big-stat"><strong>10×</strong><span>mais tempo lendo código do que escrevendo</span></div>' +
+        '<ul class="feature-list">' +
+          '<li><b>Leitura difícil</b><span>deixa todo o trabalho mais lento.</span></li>' +
+          '<li><b>Mudanças frágeis</b><span>quebram outras partes e travam equipes.</span></li>' +
+          '<li><b>Reescrever do zero</b><span>vira uma corrida sem fim. Manter limpo é a saída.</span></li>' +
+        '</ul>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Regra do escoteiro",
+    titulo: "Deixe o código um pouco melhor do que você encontrou.",
+    tom: "accent",
+    conteudo:
+      '<div class="quote-note"><i></i>' +
+        '<p>Um nome mais claro ou uma função menor a cada mudança já impede que o código piore com o tempo.</p>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Clareza começa pelas palavras",
+    titulo: "Nomes que explicam",
+    subtitulo: "Se o nome precisa de um comentário para ser entendido, o nome está ruim.",
+    conteudo: tabela([
+      ["Errado", "Correção"],
+      ["d = 0", "dias_desde_a_criacao = 0"],
+      ["if dias > 7:", "if dias > DIAS_DA_SEMANA:"],
+      ["ProdutoInfo / ProdutoDados", "Qual a diferença? Use uma palavra por ideia."]
+    ])
+  },
+  {
+    eyebrow: "Funções",
+    titulo: "Pequenas e focadas",
+    subtitulo: "Quatro regras para escrever funções que cabem na cabeça.",
+    conteudo:
+      '<ol class="rule-list">' +
+        '<li><span>01</span><div><b>Curtas, fazendo uma coisa só.</b><small>Raramente passam de 20 linhas.</small></div></li>' +
+        '<li><span>02</span><div><b>Sem parâmetro verdadeiro/falso.</b><small>Um booleano costuma esconder duas funções.</small></div></li>' +
+        '<li><span>03</span><div><b>Nada escondido.</b><small>Sem surpresas que o nome não promete.</small></div></li>' +
+        '<li><span>04</span><div><b>Ou faz, ou responde.</b><small>Nunca as duas coisas ao mesmo tempo.</small></div></li>' +
+      '</ol>'
+  },
+  {
+    eyebrow: "Funções · Regra 1 de 4",
+    titulo: "Uma função fazendo\ntrês tarefas",
+    subtitulo: "Aqui, a mesma função calcula, soma e ainda monta o texto.",
+    conteudo: exemplo("bad", `def gerar_recibo(emprestimo):
+    total = 0
+    for item in emprestimo.itens:
+        multa = item.dias_atraso * 2
+        if multa > 20:
+            multa = 20
+        total += multa
+    return f"Total: R$ {total:.2f}"`)
+  },
+  {
+    eyebrow: "Funções · Regra 1 de 4",
+    titulo: "Cada tarefa ganha\num nome",
+    subtitulo: "Funções menores deixam explícito o papel de cada parte.",
+    conteudo: exemplo("good", `def gerar_recibo(emprestimo):
+    total = somar_multas(emprestimo.itens)
+    return formatar_recibo(total)
+
+def calcular_multa(item):
+    multa = item.dias_atraso * 2
+    return min(multa, 20)`)
+  },
+  {
+    eyebrow: "Funções · Regra 2 de 4",
+    titulo: "O que esse “True”\nquer dizer?",
+    subtitulo: "Um parâmetro verdadeiro/falso costuma revelar que a função faz duas coisas.",
+    conteudo: exemplo("bad", `def calcular_total(pedido, imprimir):
+    total = somar_itens(pedido)
+    if imprimir:
+        print("Total:", total)
+    return total
+
+calcular_total(pedido, True)  # True faz o quê?`)
+  },
+  {
+    eyebrow: "Funções · Regra 2 de 4",
+    titulo: "Duas ações,\ndois nomes claros",
+    subtitulo: "Agora, quem lê a chamada entende exatamente o que vai acontecer.",
+    conteudo: exemplo("good", `def calcular_total(pedido):
+    return somar_itens(pedido)
+
+def imprimir_total(pedido):
+    print("Total:", calcular_total(pedido))
+
+imprimir_total(pedido)`)
+  },
+  {
+    eyebrow: "Funções · Regra 3 de 4",
+    titulo: "Uma surpresa\nescondida",
+    subtitulo: "“Verificar senha” deveria só verificar. Abrir a sessão é um efeito colateral.",
+    conteudo: exemplo("bad", `def verificar_senha(usuario, senha):
+    ok = usuario.senha == hash_senha(senha)
+    if ok:
+        Sessao.abrir(usuario)  # surpresa!
+    return ok`)
+  },
+  {
+    eyebrow: "Funções · Regra 3 de 4",
+    titulo: "O nome promete.\nO código cumpre.",
+    subtitulo: "A verificação responde; a abertura da sessão acontece de forma explícita.",
+    conteudo: exemplo("good", `def senha_correta(usuario, senha):
+    return usuario.senha == hash_senha(senha)
+
+if senha_correta(usuario, senha):
+    Sessao.abrir(usuario)`)
+  },
+  {
+    eyebrow: "Funções · Regra 4 de 4",
+    titulo: "Alterar e responder\nao mesmo tempo",
+    subtitulo: "O if fica ambíguo: a função definiu o valor ou ele já existia?",
+    conteudo: exemplo("bad", `def definir(chave, valor):
+    if chave not in config:
+        return False
+    config[chave] = valor
+    return True
+
+if definir("cor", "azul"):  # definiu?
+    ...`)
+  },
+  {
+    eyebrow: "Funções · Regra 4 de 4",
+    titulo: "Ou faz,\nou responde",
+    subtitulo: "Uma função consulta. A outra altera. Não há mais ambiguidade.",
+    conteudo: exemplo("good", `def existe(chave):
+    return chave in config
+
+def definir(chave, valor):
+    config[chave] = valor
+
+if existe("cor"):
+    definir("cor", "azul")`)
+  },
+  {
+    eyebrow: "Não se repita",
+    titulo: "Cada regra mora\nnum lugar só",
+    subtitulo: "É como ter o mesmo telefone em três agendas: quando ele muda, você esquece de atualizar uma.",
+    conteudo:
+      '<div class="dry-demo">' +
+        codigo("if multa > 20: multa = 20\nif multa > 20: multa = 20\nif multa > 20: multa = 20", "3 lugares") +
+        '<div class="flow-arrow" aria-hidden="true">→</div>' +
+        codigo("MULTA_MAXIMA = 20", "1 lugar") +
+      '</div>'
+  },
+  {
+    eyebrow: "Comentários",
+    titulo: "Explique pelo código",
+    subtitulo: "Comentário não conserta código confuso. Muitas vezes ele só disfarça o problema.",
+    conteudo:
+      '<div class="comment-demo">' +
+        '<div><span class="status bad">✕ Errado</span>' +
+          codigo("# verifica se o funcionário tem direito\n# aos benefícios\nif func.tipo == 2 and func.idade > 65:") +
+        '</div>' +
+        '<div><span class="status good">✓ Correção</span>' +
+          codigo("if funcionario.\n    tem_direito_a_beneficios_integrais():") +
+        '</div>' +
+        '<p>Comentários bons explicam o <b>porquê</b>. Código desativado se apaga: o Git guarda o histórico.</p>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Diagnóstico",
+    titulo: "“Maus cheiros”:\nsinais de alerta",
+    subtitulo: "O programa funciona, mas algo avisa que vale a pena olhar.",
+    conteudo: tabela([
+      ["Cheiro", "O que é", "Cura"],
+      ["Código duplicado", "O mesmo trecho em vários lugares.", "Juntar numa função."],
+      ["Função gigante", "Longa demais para entender de uma vez.", "Quebrar em funções."],
+      ["Nome misterioso", "O nome não diz o que a coisa faz.", "Renomear."]
+    ])
+  },
+  {
+    eyebrow: "Rede de segurança",
+    titulo: "Como mudar\nsem quebrar",
+    subtitulo: "Um teste automatizado roda o código e confere sozinho se o resultado está certo.",
+    conteudo:
+      '<div class="cycle">' +
+        '<div><span>1</span><b>Rodar os testes</b><small>Tudo verde: está funcionando.</small></div>' +
+        '<i>→</i>' +
+        '<div><span>2</span><b>Um passo pequeno</b><small>Renomear, extrair, juntar.</small></div>' +
+        '<i>→</i>' +
+        '<div><span>3</span><b>Rodar de novo</b><small>Vermelho? Desfaça o passo.</small></div>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Ritmo de trabalho",
+    titulo: "Quando reorganizar",
+    subtitulo: "Refatorar não é uma fase do projeto: é parte do trabalho de todo dia.",
+    conteudo:
+      '<div class="three-columns">' +
+        '<article><span>01</span><h3>Regra dos Três</h3><p>Na terceira repetição, pare e reorganize.</p></article>' +
+        '<article><span>02</span><h3>Antes de mudar</h3><p>Primeiro deixe a mudança fácil, depois faça a mudança.</p></article>' +
+        '<article><span>03</span><h3>Dois chapéus</h3><p>Ou acrescente algo novo, ou reorganize. Nunca os dois juntos.</p></article>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Kit essencial",
+    titulo: "Três técnicas para\no dia a dia",
+    conteudo:
+      '<div class="techniques">' +
+        '<article><span>01</span><h3>Extrair função</h3><em>Extract Method</em><p>Tirar um trecho de uma função grande e dar a ele um nome claro.</p></article>' +
+        '<article><span>02</span><h3>Renomear</h3><em>Rename</em><p>Trocar o nome de uma variável ou função por um que diga o que ela é.</p></article>' +
+        '<article><span>03</span><h3>Remover duplicação</h3><em>Remove Duplication</em><p>Juntar o que está repetido num lugar só.</p></article>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Transformação",
+    titulo: "Antes:\nnomes misteriosos",
+    subtitulo: "A função funciona, mas exige esforço para descobrir o que cada letra significa.",
+    conteudo: exemplo("bad", `def calc(e):
+    t = 0
+    for x in e.itens:
+        v = x.dias * 2
+        if v > 20:
+            v = 20
+        t += v
+    return t`)
+  },
+  {
+    eyebrow: "Transformação",
+    titulo: "Depois:\na intenção aparece",
+    subtitulo: "Nomes claros, constantes explícitas e responsabilidades separadas.",
+    conteudo: exemplo("good", `MULTA_POR_DIA = 2
+MULTA_MAXIMA = 20
+
+def multa_do_item(item):
+    multa = item.dias_atraso * MULTA_POR_DIA
+    return min(multa, MULTA_MAXIMA)
+
+def total_devido(emprestimo):
+    multas = map(multa_do_item, emprestimo.itens)
+    return sum(multas)`)
+  },
+  {
+    eyebrow: "Demonstração ao vivo",
+    titulo: "Um sistema de biblioteca,\narrumado na hora",
+    conteudo: linhaDoTempo(
+      [
+        ["Antes", "9 testes passando"],
+        ["Etapa 1", "Renomear · F2"],
+        ["Etapa 2", "Extrair função · Ctrl + ."],
+        ["Etapa 3", "Remover duplicação"],
+        ["Depois", "9 testes passando"]
+      ],
+      "Os testes rodam depois de cada etapa. O SonarLint mostra os alertas sumindo a cada passo."
+    )
+  },
+  {
+    eyebrow: "Resultado da demonstração",
+    titulo: "O programa faz o mesmo.\nO código ficou claro.",
+    conteudo:
+      '<div class="result-grid">' +
+        '<div><strong>4 <i>→</i> 0</strong><span>alertas do SonarLint</span></div>' +
+        '<div><strong>45 <i>→</i> 9</strong><span>linhas na maior função</span></div>' +
+        '<div><strong>6 <i>→</i> 1</strong><span>lugares com o limite de R$ 20</span></div>' +
+        '<div><strong>9 / 9</strong><span>testes passando em todos os passos</span></div>' +
+      '</div>'
+  },
+  {
+    eyebrow: "Resumo",
+    titulo: "Para levar daqui",
+    conteudo:
+      '<ol class="takeaways">' +
+        '<li><span>01</span><p>Código é lido muito mais do que escrito. <b>Escreva para quem vai ler.</b></p></li>' +
+        '<li><span>02</span><p><b>Nomes claros, funções pequenas</b> e nenhuma repetição.</p></li>' +
+        '<li><span>03</span><p>Mau cheiro é um <b>aviso para olhar</b>, não um erro.</p></li>' +
+        '<li><span>04</span><p>Testes primeiro, depois <b>passos pequenos</b>, testando a cada passo.</p></li>' +
+      '</ol>'
+  },
+  {
+    eyebrow: "Engenharia de Software II · Tema 3",
+    titulo: "Perguntas?",
+    subtitulo: "Obrigado pela atenção.",
+    tom: "dark",
+    conteudo: '<div class="end-mark"><span>Clean code</span><i></i><span>Refatoração</span></div>'
+  }
+];
+
+function linhaDoTempo(etapas, nota)
+{
+  var html = '<div class="timeline">';
+
+  for (var i = 0; i < etapas.length; i++)
+  {
+    var numero = String(i + 1);
+
+    if (numero.length < 2)
+    {
+      numero = "0" + numero;
+    }
+
+    html += '<div><span>' + numero + '</span><b>' + esc(etapas[i][0]) + '</b><small>' + esc(etapas[i][1]) + '</small></div>';
+  }
+
+  return html + '<p>' + esc(nota) + '</p></div>';
+}
+
+/* ---------- Navegação ---------- */
+
+var atual = 0;
+
+var deck = document.getElementById("deck");
+var palco = document.getElementById("palco");
+var secao = document.getElementById("secao");
+var contadorAtual = document.getElementById("contador-atual");
+var progresso = document.getElementById("progresso");
+var btnAnterior = document.getElementById("btn-anterior");
+var btnProximo = document.getElementById("btn-proximo");
+
+function doisDigitos(n)
+{
+  var texto = String(n);
+
+  if (texto.length < 2)
+  {
+    texto = "0" + texto;
+  }
+
+  return texto;
+}
+
+function renderizar()
+{
+  var slide = slides[atual];
+  var html = '<div class="slide-copy">';
+
+  if (slide.eyebrow)
+  {
+    html += '<div class="eyebrow"><span></span>' + esc(slide.eyebrow) + '</div>';
+  }
+
+  html += '<h1>' + esc(slide.titulo) + '</h1>';
+
+  if (slide.subtitulo)
+  {
+    html += '<p class="subtitle">' + esc(slide.subtitulo) + '</p>';
+  }
+
+  html += '</div>';
+
+  if (slide.conteudo)
+  {
+    html += '<div class="slide-content">' + slide.conteudo + '</div>';
+  }
+
+  deck.className = "deck tone-" + (slide.tom || "light");
+  palco.innerHTML = html;
+  secao.textContent = slide.eyebrow || "";
+  contadorAtual.textContent = doisDigitos(atual + 1);
+  progresso.style.width = ((atual + 1) / slides.length * 100) + "%";
+  btnAnterior.disabled = atual === 0;
+  btnProximo.disabled = atual === slides.length - 1;
+
+  /* reinicia a animação de entrada */
+  palco.style.animation = "none";
+  void palco.offsetWidth;
+  palco.style.animation = "";
+
+  history.replaceState(null, "", "#" + (atual + 1));
+}
+
+function ir(indice)
+{
+  var novo = Math.max(0, Math.min(indice, slides.length - 1));
+
+  if (novo !== atual)
+  {
+    atual = novo;
+    renderizar();
+  }
+}
+
+function alternarTelaCheia()
+{
+  if (document.fullscreenElement)
+  {
+    document.exitFullscreen();
+  }
+  else if (document.documentElement.requestFullscreen)
+  {
+    document.documentElement.requestFullscreen();
+  }
+}
+
+document.getElementById("contador-total").textContent = doisDigitos(slides.length);
+document.getElementById("btn-inicio").addEventListener("click", function ()
+{
+  ir(0);
+});
+btnAnterior.addEventListener("click", function ()
+{
+  ir(atual - 1);
+});
+btnProximo.addEventListener("click", function ()
+{
+  ir(atual + 1);
+});
+
+window.addEventListener("keydown", function (evento)
+{
+  var proximas = ["ArrowRight", "ArrowDown", "PageDown", " "];
+  var anteriores = ["ArrowLeft", "ArrowUp", "PageUp"];
+
+  if (proximas.indexOf(evento.key) !== -1)
+  {
+    evento.preventDefault();
+    ir(atual + 1);
+  }
+  else if (anteriores.indexOf(evento.key) !== -1)
+  {
+    evento.preventDefault();
+    ir(atual - 1);
+  }
+  else if (evento.key === "Home")
+  {
+    ir(0);
+  }
+  else if (evento.key === "End")
+  {
+    ir(slides.length - 1);
+  }
+  else if (evento.key === "f" || evento.key === "F")
+  {
+    alternarTelaCheia();
+  }
+});
+
+/* deslizar o dedo no celular */
+var toqueInicial = null;
+
+window.addEventListener("touchstart", function (evento)
+{
+  toqueInicial = evento.changedTouches[0].clientX;
+}, { passive: true });
+
+window.addEventListener("touchend", function (evento)
+{
+  if (toqueInicial === null)
+  {
+    return;
+  }
+
+  var diferenca = evento.changedTouches[0].clientX - toqueInicial;
+  toqueInicial = null;
+
+  if (Math.abs(diferenca) > 60)
+  {
+    ir(atual + (diferenca < 0 ? 1 : -1));
+  }
+}, { passive: true });
+
+/* abre direto no slide indicado na URL (#5, por exemplo) */
+var inicial = parseInt(location.hash.replace("#", ""), 10);
+
+if (!isNaN(inicial))
+{
+  atual = Math.max(0, Math.min(inicial - 1, slides.length - 1));
+}
+
+renderizar();
+</script>
+</body>
+</html>
